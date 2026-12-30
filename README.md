@@ -811,6 +811,12 @@ That extension mounts route-backed queue screens inside the admin shell:
 - `/queues/:queueKey`
 - `/queues/:queueKey/jobs/:jobId`
 
+Install BullMQ in your app to use it. BullMQ 6 also needs a Redis client:
+
+```bash
+npm install bullmq ioredis
+```
+
 The built-in `BullMqQueueAdapter` expects live BullMQ `Queue` instances from your app. It does not create Redis connections for you, and it assumes your workers and queue lifecycle are already managed by the host app.
 
 The queue extension follows the same implicit permission naming pattern as resources:
@@ -1772,14 +1778,15 @@ The package is developed and tested against:
 
 | Component | Supported / tested range |
 | --- | --- |
-| NestJS | `^11.1.6` |
-| `@nestjs/platform-express` | `^11.1.6` |
-| `class-validator` | `^0.14.2` |
+| NestJS | `^11.1.6 \|\| ^12.0.0` |
+| `@nestjs/platform-express` | `^11.1.6 \|\| ^12.0.0` |
+| `class-validator` | `^0.14.2 \|\| ^0.15.1` |
 | `class-transformer` | `^0.5.1` |
 | `rxjs` | `^7.8.2` |
-| TypeORM | `^0.3.25` |
+| TypeORM | `^0.3.25 \|\| ^1.0.0` |
 | MikroORM Core | `^7.0.11` |
-| Prisma Client | `^6.15.0 || ^7.0.0` |
+| Prisma Client | `^6.15.0 \|\| ^7.0.0` |
+| BullMQ | `^5.74.1 \|\| ^6.0.0` |
 | Express | `5.x` |
 
 Adapter dependencies are optional unless you use that adapter:
@@ -1787,6 +1794,7 @@ Adapter dependencies are optional unless you use that adapter:
 - `typeorm` is optional if you are not using `TypeOrmAdminAdapter`
 - `@mikro-orm/core` is optional if you are not using `MikroOrmAdminAdapter`
 - `@prisma/client` is optional if you are not using `PrismaAdminAdapter`
+- `bullmq` is optional if you are not using `BullMqQueueAdapter`
 
 ## Release Policy And Versioning Expectations
 
