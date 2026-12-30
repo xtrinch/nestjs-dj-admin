@@ -22,6 +22,14 @@ describe('AdminService write error mapping', () => {
       'quoted driver adapter',
       { driverAdapterError: { cause: { kind: 'UniqueConstraintViolation', constraint: { fields: ['"email"'] } } } },
     ],
+    [
+      'driver adapter constraint name',
+      {
+        driverAdapterError: {
+          cause: { kind: 'UniqueConstraintViolation', constraint: { index: 'User_email_key' }, table: 'User' },
+        },
+      },
+    ],
   ] as const) it(`maps Prisma ${description} unique violations to field validation errors`, async () => {
     const adapter: AdminAdapter = {
       findMany: async () => ({ items: [], total: 0 }),
