@@ -11,6 +11,7 @@ type DemoAdminE2EConfig = {
   setupCommand: [string, ...string[]];
   env?: NodeJS.ProcessEnv;
   expectedPageSlug?: string;
+  extraTests?: (context: { adminBaseUrl: string }) => void;
 };
 
 export function defineDemoAdminE2ETests(config: DemoAdminE2EConfig): void {
@@ -352,6 +353,54 @@ export function defineDemoAdminE2ETests(config: DemoAdminE2EConfig): void {
       assert.ok(invalid.body.errors.some((error: { field: string }) => error.field === 'email'));
     });
 
+    it('maps duplicate values to field validation errors', async () => {
+      const { cookie } = await loginAs(adminBaseUrl, 'ada@example.com', 'admin123');
+
+      const duplicate = await request(adminBaseUrl, '/users', {
+        method: 'POST',
+        cookie,
+        body: {
+          email: 'ada@example.com',
+          role: 'viewer',
+          active: true,
+          password: 'firstPass123',
+          passwordConfirm: 'firstPass123',
+        },
+      });
+      assert.equal(duplicate.response.status, 400, JSON.stringify(duplicate.body));
+      assert.equal(duplicate.body.message, 'Validation failed');
+      assert.deepEqual(duplicate.body.errors, [
+        { field: 'email', constraints: { unique: 'Email must be unique' } },
+      ]);
+    });
+
+    it('supports sorting, pagination, and filters on list routes', async () => {
+      const { cookie } = await loginAs(adminBaseUrl, 'ada@example.com', 'admin123');
+
+      const names: string[] = [];
+      for (const page of [1, 2]) {
+        const result = await request(
+          adminBaseUrl,
+          `/categories?page=${page}&pageSize=2&sort=name&order=asc`,
+          { cookie },
+        );
+        assert.equal(result.response.status, 200);
+        assert.equal(result.body.items.length, 2);
+        assert.ok(result.body.total >= 4);
+        names.push(...result.body.items.map((item: { name: string }) => item.name));
+      }
+      assert.equal(new Set(names).size, 4);
+      assert.deepEqual(names, [...names].sort());
+
+      const filtered = await request(
+        adminBaseUrl,
+        `/categories?page=1&pageSize=20&filter.name=${encodeURIComponent(names[0]!)}`,
+        { cookie },
+      );
+      assert.equal(filtered.response.status, 200);
+      assert.deepEqual(filtered.body.items.map((item: { name: string }) => item.name), [names[0]]);
+    });
+
     it('supports the password change endpoint and keeps hashes server-only', async () => {
       const { cookie } = await loginAs(adminBaseUrl, 'ada@example.com', 'admin123');
 
@@ -450,6 +499,8 @@ export function defineDemoAdminE2ETests(config: DemoAdminE2EConfig): void {
         ),
       );
     });
+
+    config.extraTests?.({ adminBaseUrl });
   });
 }
 
@@ -460,6 +511,8 @@ export async function runCommand(
 ): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(command, args, {
+      // npm and npx are .cmd shims on Windows and can only be spawned through a shell.
+      shell: process.platform === 'win32',
       cwd: process.cwd(),
       env: {
         ...process.env,

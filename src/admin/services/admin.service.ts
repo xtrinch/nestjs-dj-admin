@@ -1010,11 +1010,16 @@ function extractUniqueViolationFields(
     code?: string;
     message?: string;
     detail?: string;
-    meta?: { target?: unknown };
+    meta?: {
+      target?: unknown;
+      driverAdapterError?: { cause?: { constraint?: { fields?: unknown } } };
+    };
   };
 
   if (candidate.code === 'P2002') {
-    const target = candidate.meta?.target;
+    // Prisma driver adapters report the columns on the adapter error instead of `meta.target`.
+    const target = candidate.meta?.target
+      ?? candidate.meta?.driverAdapterError?.cause?.constraint?.fields;
     const fields = Array.isArray(target)
       ? target.filter((value): value is string => typeof value === 'string')
       : [];
@@ -1054,7 +1059,9 @@ function extractUniqueViolationFields(
 
 function filterKnownFields(fields: string[], schema: AdminResourceSchema): string[] {
   const knownFields = new Set(schema.fields.map((field) => field.name));
-  return [...new Set(fields.filter((field) => knownFields.has(field)))];
+  // Postgres quotes mixed-case column names.
+  const names = fields.map((field) => field.replace(/^"(.*)"$/, '$1'));
+  return [...new Set(names.filter((field) => knownFields.has(field)))];
 }
 
 function startCase(value: string): string {

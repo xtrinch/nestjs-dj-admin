@@ -94,6 +94,7 @@
     "check": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"examples/**/*.ts\" \"frontend/admin-app/src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
     "lint:fix": "eslint \"src/**/*.ts\" \"examples/**/*.ts\" \"frontend/admin-app/src/**/*.{ts,tsx}\" \"tests/**/*.ts\" --fix",
+    "test:unit": "node --import tsx --test tests/admin-audit.service.test.ts tests/admin-auth.service.test.ts tests/admin-permission.service.test.ts tests/admin-service.test.ts tests/bullmq-queue-extension.test.ts tests/class-validator-schema-provider.test.ts tests/dto-introspector.test.ts tests/zod-schema-provider.test.ts",
     "test:adapters": "node --import tsx --test tests/adapter-contract.test.ts",
     "test:e2e": "node --import tsx --test tests/admin-e2e.test.ts",
     "test:e2e:typeorm-demo": "node --import tsx --test tests/typeorm-demo-e2e.test.ts",

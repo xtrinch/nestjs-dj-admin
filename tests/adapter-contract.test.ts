@@ -109,6 +109,10 @@ const USER_RESOURCE_FIELDS = [
 
 const postgresAvailable = await canConnectToPostgres();
 
+if (!postgresAvailable && process.env['REQUIRE_POSTGRES'] === 'true') {
+  throw new Error('REQUIRE_POSTGRES is set, but Postgres is unreachable; refusing to skip the ORM adapter contracts.');
+}
+
 class PlainUserModel {}
 class PlainOrderModel {}
 
@@ -524,6 +528,7 @@ async function createPrismaHarness(): Promise<AdapterHarness> {
     '--url',
     databaseUrl,
   ], {
+    shell: process.platform === 'win32',
     cwd: process.cwd(),
     env: process.env,
   });

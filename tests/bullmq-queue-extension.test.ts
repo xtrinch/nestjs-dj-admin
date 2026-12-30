@@ -317,6 +317,24 @@ describe('BullMqQueueAdapter', () => {
     });
   });
 
+  it('counts and filters waiting jobs of a paused queue', async () => {
+    const queue = new FakeQueue('webhooks', [
+      new FakeJob('1', 'emit', 'waiting', { target: 'erp' }),
+      new FakeJob('2', 'emit', 'waiting', { target: 'crm' }),
+    ]);
+    queue.getJobCounts = async () => ({ waiting: 0, paused: 2 });
+    await queue.pause();
+    const adapter = new BullMqQueueAdapter({ queues: { webhooks: queue } });
+
+    assert.equal((await adapter.getQueue('webhooks')).counts.waiting, 2);
+    const filtered = await adapter.listJobs('webhooks', 'waiting', {
+      page: 1,
+      pageSize: 10,
+      payloadFilters: [{ path: 'target', value: 'erp' }],
+    });
+    assert.deepEqual(filtered.items.map((job) => job.id), ['1']);
+  });
+
   it('lists paginated jobs and serializes job fields', async () => {
     const waitingJob = new FakeJob('job-1', 'send-welcome', 'waiting', { userId: 1 }, 0, { attempts: 1 }, 1_710_000_000_000);
     const completedJob = new FakeJob('job-2', 'send-reset', 'completed', { userId: 2 }, 1, { attempts: 2 }, 1_710_000_050_000, undefined, [], { ok: true }, 75);

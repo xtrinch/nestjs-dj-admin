@@ -112,6 +112,7 @@ async function packTarball(
 ): Promise<{ filename: string }> {
   const result = await new Promise<string>((resolve, reject) => {
     const child = spawn('npm', ['pack', '--json', '--pack-destination', destination], {
+      shell: process.platform === 'win32',
       cwd: repoRoot,
       env: {
         ...process.env,
@@ -157,6 +158,7 @@ async function runCommandInDir(
 ): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(command, args, {
+      shell: process.platform === 'win32',
       cwd,
       env: {
         ...process.env,
