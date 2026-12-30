@@ -27,6 +27,7 @@ describe('npm pack consumer smoke', { timeout: 180_000 }, () => {
     npmCacheDir = path.join(tempDir, '.npm-cache');
 
     await runCommand('npm', ['run', 'build:lib'], undefined);
+    await runCommand('npm', ['run', 'build:ui'], undefined);
     const tarballInfo = await packTarball(repoRoot, tempDir, npmCacheDir);
     const tarballPath = path.join(tempDir, tarballInfo.filename);
     const packageVersions = await loadConsumerRuntimeVersions(repoRoot);
@@ -107,6 +108,18 @@ describe('npm pack consumer smoke', { timeout: 180_000 }, () => {
           widget.kind === 'page-link' && widget.pageSlug === 'consumer-monitoring',
       ),
     );
+  });
+
+  it('serves the bundled admin page', async () => {
+    const page = await fetch(`${adminBaseUrl}/`);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    const script = html.match(/src="([^"]+\.js)"/)?.[1];
+    assert.ok(script, html);
+
+    const asset = await fetch(new URL(script, `${adminBaseUrl}/`));
+    assert.equal(asset.status, 200);
+    assert.match(asset.headers.get('content-type') ?? '', /javascript/);
   });
 
   it('exports the ORM adapters without any ORM installed and explains what is missing', async () => {
