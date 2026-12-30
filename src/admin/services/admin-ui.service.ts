@@ -19,7 +19,13 @@ export class AdminUiService implements OnApplicationBootstrap {
     @Inject(ADMIN_OPTIONS) private readonly options: AdminModuleOptions,
   ) {}
 
+  // AdminModule has mounted the UI by now. Kept for apps that call this before listen(),
+  // which was the way around the UI being mounted too late in 0.1.x.
   onApplicationBootstrap(): void {
+    this.mount();
+  }
+
+  mount(): void {
     if (this.mounted) {
       return;
     }

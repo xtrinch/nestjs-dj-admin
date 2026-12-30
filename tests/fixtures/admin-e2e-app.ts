@@ -22,7 +22,6 @@ import type {
 } from '../../src/extensions/bullmq-queue/index.js';
 import { bullmqQueueExtension } from '../../src/extensions/bullmq-queue/index.js';
 import { embedPageExtension } from '../../src/extensions/embed/index.js';
-import { AdminUiService } from '../../src/admin/services/admin-ui.service.js';
 import { z } from 'zod';
 
 const dashboardPreviewHtml = `
@@ -689,8 +688,6 @@ async function bootstrap(): Promise<void> {
       forbidUnknownValues: false,
     }),
   );
-
-  app.get(AdminUiService).onApplicationBootstrap();
 
   const port = Number(process.env['ADMIN_E2E_PORT'] ?? 3101);
   await app.listen(port, '127.0.0.1');

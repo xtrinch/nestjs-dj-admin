@@ -1,4 +1,4 @@
-import { DynamicModule, Module } from '@nestjs/common';
+import { DynamicModule, Inject, Module, NestModule } from '@nestjs/common';
 import { DiscoveryModule, MetadataScanner } from '@nestjs/core';
 import { AdminRegistry } from './admin.registry.js';
 import { ADMIN_ADAPTER, ADMIN_OPTIONS } from './admin.constants.js';
@@ -28,7 +28,14 @@ import type { AdminModuleOptions } from './types/admin.types.js';
   ],
   exports: [AdminRegistry, AdminExtensionRegistry, AdminService, AdminAuthService, AdminAuditService],
 })
-export class AdminModule {
+export class AdminModule implements NestModule {
+  constructor(@Inject(AdminUiService) private readonly ui: AdminUiService) {}
+
+  // Runs before Nest adds any routes. Later, `:resource/:id` would answer requests for the UI's assets.
+  configure(): void {
+    this.ui.mount();
+  }
+
   static forRoot(options: AdminModuleOptions): DynamicModule {
     return {
       module: AdminModule,
