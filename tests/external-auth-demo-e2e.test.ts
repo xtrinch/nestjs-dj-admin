@@ -13,12 +13,11 @@ describe('external auth demo', { timeout: 120_000 }, () => {
   const adminBaseUrl = `${baseUrl}/admin`;
 
   before(async () => {
-    server = spawn('node', ['--loader', 'ts-node/esm', 'examples/external-auth-demo-app/src/main.ts'], {
+    server = spawn('node', ['--import', '@swc-node/register/esm-register', 'examples/external-auth-demo-app/src/main.ts'], {
       cwd: process.cwd(),
       env: {
         ...process.env,
         PORT: String(port),
-        TS_NODE_TRANSPILE_ONLY: 'true',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

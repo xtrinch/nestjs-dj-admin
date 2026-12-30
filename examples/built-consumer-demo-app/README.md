@@ -9,7 +9,7 @@ This example imports only the public package surface, including extension subpat
 ```bash
 npm install
 npm run build:lib
-TS_NODE_TRANSPILE_ONLY=true node --loader ts-node/esm examples/built-consumer-demo-app/src/main.ts
+npm run dev:built-consumer-example
 ```
 
 Then open `http://127.0.0.1:3112/admin`.

@@ -11,23 +11,23 @@ export class User {
   email!: string;
 
   @Property({ default: '' })
-  phone = '';
+  phone: string = '';
 
   @Property({ default: '' })
-  profileUrl = '';
+  profileUrl: string = '';
 
-  @Property()
+  @Property({ type: 'string' })
   role!: Role;
 
   @Property()
   passwordHash!: string;
 
   @Property({ default: true })
-  active = true;
+  active: boolean = true;
 
   @Property({ onCreate: () => new Date() })
-  createdAt = new Date();
+  createdAt: Date = new Date();
 
   @Property({ onCreate: () => new Date(), onUpdate: () => new Date() })
-  updatedAt = new Date();
+  updatedAt: Date = new Date();
 }

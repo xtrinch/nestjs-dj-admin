@@ -11,7 +11,7 @@ export class Category {
   name!: string;
 
   @Property({ columnType: 'text', default: '' })
-  description = '';
+  description: string = '';
 
   @Property()
   createdById!: number;
@@ -20,11 +20,11 @@ export class Category {
     entity: () => Product,
     mappedBy: (product) => product.categories,
   })
-  products = new Collection<Product>(this);
+  products: Collection<Product> = new Collection<Product>(this);
 
   @Property({ onCreate: () => new Date() })
-  createdAt = new Date();
+  createdAt: Date = new Date();
 
   @Property({ onCreate: () => new Date(), onUpdate: () => new Date() })
-  updatedAt = new Date();
+  updatedAt: Date = new Date();
 }
