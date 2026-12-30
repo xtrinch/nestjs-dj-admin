@@ -1,11 +1,15 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcessByStdio } from 'node:child_process';
+import { execFile, spawn, type ChildProcessByStdio } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
+import { promisify } from 'node:util';
 import { loginAs, request, runCommand, waitForHttpReady } from './helpers/admin-demo-e2e-suite.js';
+
+const execFileAsync = promisify(execFile);
 
 describe('npm pack consumer smoke', { timeout: 180_000 }, () => {
   let server: ChildProcessByStdio<null, Readable, Readable>;
@@ -18,7 +22,8 @@ describe('npm pack consumer smoke', { timeout: 180_000 }, () => {
 
   before(async () => {
     const repoRoot = process.cwd();
-    tempDir = await mkdtemp(path.join(repoRoot, '.tmp-npm-pack-smoke-'));
+    // Must live outside the repo, or Node would resolve missing packages from the repo's node_modules.
+    tempDir = await mkdtemp(path.join(tmpdir(), 'nestjs-dj-admin-pack-smoke-'));
     npmCacheDir = path.join(tempDir, '.npm-cache');
 
     await runCommand('npm', ['run', 'build:lib'], undefined);
@@ -102,6 +107,24 @@ describe('npm pack consumer smoke', { timeout: 180_000 }, () => {
           widget.kind === 'page-link' && widget.pageSlug === 'consumer-monitoring',
       ),
     );
+  });
+
+  it('exports the ORM adapters without any ORM installed and explains what is missing', async () => {
+    await writeFile(
+      path.join(tempDir, 'adapters.mjs'),
+      `import 'reflect-metadata';
+import { MikroOrmAdminAdapter, PrismaAdminAdapter, TypeOrmAdminAdapter } from 'nestjs-dj-admin';
+for (const Adapter of [MikroOrmAdminAdapter, PrismaAdminAdapter, TypeOrmAdminAdapter]) {
+  try { new Adapter({}); console.log('created'); } catch (error) { console.log(error.message); }
+}
+`,
+    );
+    const { stdout } = await execFileAsync(process.execPath, ['adapters.mjs'], { cwd: tempDir });
+    assert.deepEqual(stdout.trim().split(/\r?\n/), [
+      'MikroOrmAdminAdapter requires "@mikro-orm/core". Install it with: npm install @mikro-orm/core',
+      'PrismaAdminAdapter requires "@prisma/client". Install it with: npm install @prisma/client',
+      'TypeOrmAdminAdapter requires "typeorm". Install it with: npm install typeorm',
+    ]);
   });
 });
 

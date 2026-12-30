@@ -1,15 +1,22 @@
-import { Injectable } from '@nestjs/common';
-import { Brackets, DataSource, type ObjectLiteral, type Repository } from 'typeorm';
+import { Inject, Injectable } from '@nestjs/common';
+import type { DataSource, ObjectLiteral, Repository } from 'typeorm';
 import type {
   AdminAdapter,
   AdminAdapterResource,
   AdminEntity,
   AdminListQuery,
 } from '../types/admin.types.js';
+import { importOptional, requireOptional } from '../utils/optional-import.util.js';
+
+const typeormModule = await importOptional('typeorm', () => import('typeorm'));
 
 @Injectable()
 export class TypeOrmAdminAdapter implements AdminAdapter {
-  constructor(private readonly dataSource: DataSource) {}
+  private readonly typeorm = requireOptional(typeormModule, 'typeorm', TypeOrmAdminAdapter.name);
+
+  constructor(
+    @Inject(typeormModule?.DataSource ?? 'DataSource') private readonly dataSource: DataSource,
+  ) {}
 
   async findMany<TModel extends AdminEntity>(
     resource: AdminAdapterResource<TModel>,
@@ -72,7 +79,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     if (query.search && resource.search.length > 0) {
       const operator = this.dataSource.options.type === 'postgres' ? 'ILIKE' : 'LIKE';
       builder.andWhere(
-        new Brackets((searchQuery) => {
+        new this.typeorm.Brackets((searchQuery) => {
           for (const field of resource.search) {
             if (field.kind === 'field') {
               searchQuery.orWhere(`${this.buildSearchExpression(repository, alias, field.path)} ${operator} :search`, {

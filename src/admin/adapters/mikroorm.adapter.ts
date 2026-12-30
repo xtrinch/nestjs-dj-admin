@@ -1,5 +1,5 @@
-import { Collection, EntityManager, QueryOrder, wrap, type EntityMetadata } from '@mikro-orm/core';
-import { Injectable } from '@nestjs/common';
+import type { EntityManager, EntityMetadata } from '@mikro-orm/core';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   AdminAdapter,
   AdminAdapterResource,
@@ -7,10 +7,17 @@ import type {
   AdminListQuery,
   AdminSearchField,
 } from '../types/admin.types.js';
+import { importOptional, requireOptional } from '../utils/optional-import.util.js';
+
+const mikroOrmModule = await importOptional('@mikro-orm/core', () => import('@mikro-orm/core'));
 
 @Injectable()
 export class MikroOrmAdminAdapter implements AdminAdapter {
-  constructor(private readonly entityManager: EntityManager) {}
+  private readonly mikroOrm = requireOptional(mikroOrmModule, '@mikro-orm/core', MikroOrmAdminAdapter.name);
+
+  constructor(
+    @Inject(mikroOrmModule?.EntityManager ?? 'EntityManager') private readonly entityManager: EntityManager,
+  ) {}
 
   async findMany<TModel extends AdminEntity>(
     resource: AdminAdapterResource<TModel>,
@@ -23,7 +30,7 @@ export class MikroOrmAdminAdapter implements AdminAdapter {
       limit: query.pageSize,
       offset: (query.page - 1) * query.pageSize,
       orderBy: query.sort
-        ? { [query.sort]: query.order === 'desc' ? QueryOrder.DESC : QueryOrder.ASC }
+        ? { [query.sort]: query.order === 'desc' ? this.mikroOrm.QueryOrder.DESC : this.mikroOrm.QueryOrder.ASC }
         : undefined,
       populate: this.getPopulatePaths(resource),
     } as never);
@@ -59,7 +66,7 @@ export class MikroOrmAdminAdapter implements AdminAdapter {
 
     return (await this.findOne(
       resource,
-      String(wrap(entity, true).getPrimaryKey()),
+      String(this.mikroOrm.wrap(entity, true).getPrimaryKey()),
     )) as TModel;
   }
 
@@ -328,14 +335,14 @@ export class MikroOrmAdminAdapter implements AdminAdapter {
       );
       const collection = (entity as Record<string, unknown>)[fieldName];
 
-      if (Collection.isCollection(collection)) {
+      if (this.mikroOrm.Collection.isCollection(collection)) {
         collection.set(references);
       }
     }
   }
 
   private toPlainEntity(entity: object): Record<string, unknown> {
-    return wrap(entity).toObject() as Record<string, unknown>;
+    return this.mikroOrm.wrap(entity).toObject() as Record<string, unknown>;
   }
 
   private getPopulatePaths(resource: AdminAdapterResource): string[] {
