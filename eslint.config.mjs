@@ -8,6 +8,8 @@ export default tseslint.config(
       'dist/**',
       'node_modules/**',
       'examples/**/dist/**',
+      'examples/prisma-8-demo-app/src/prisma/contract.d.ts',
+      'examples/prisma-8-demo-app/migrations/**',
     ],
   },
   eslint.configs.recommended,

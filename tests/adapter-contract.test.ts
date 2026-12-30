@@ -3,6 +3,9 @@ import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import { EntitySchema as MikroEntitySchema } from '@mikro-orm/core';
 import { MikroORM } from '@mikro-orm/postgresql';
@@ -10,7 +13,11 @@ import { Client } from 'pg';
 import { DataSource, EntitySchema } from 'typeorm';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
+import { all } from '@prisma/orm-postgres/orm-client';
+import postgres, { BigNumber } from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import { MikroOrmAdminAdapter, PrismaAdminAdapter, TypeOrmAdminAdapter } from '../src/index.js';
+import { Prisma8AdminAdapter } from '../src/prisma-8/index.js';
 import type { AdminAdapter, AdminAdapterResource } from '../src/index.js';
 import { InMemoryAdminAdapter, createInMemoryAdminStore } from '../src/admin/adapters/in-memory.adapter.js';
 import { Order as PrismaOrder } from '../examples/prisma-demo-app/src/modules/order/order.entity.js';
@@ -269,6 +276,26 @@ describe(
 );
 
 describe(
+  'Prisma8AdminAdapter contract',
+  { skip: !postgresAvailable },
+  async () => {
+    const harness = await createPrisma8Harness();
+    await runAdapterContractSuite(harness);
+    runPrisma8Suite(harness);
+  },
+);
+
+describe(
+  'Prisma8AdminAdapter contract with a Prisma 7 schema',
+  { skip: !postgresAvailable },
+  async () => {
+    const harness = await createPrisma8HarnessForPrisma7Schema();
+    await runAdapterContractSuite(harness);
+    runPrisma8Suite(harness);
+  },
+);
+
+describe(
   'MikroOrmAdminAdapter contract',
   { skip: !postgresAvailable },
   async () => {
@@ -421,6 +448,104 @@ async function runAdapterContractSuite(harness: AdapterHarness) {
   });
 }
 
+function runPrisma8Suite({ adapter, resource, orderResource }: AdapterHarness) {
+  const categories = createCategoryResource();
+  const products = createProductResource();
+  const names = (record: unknown) =>
+    ((record as { categories: Array<{ name: string }> }).categories).map(({ name }) => name).sort();
+
+  async function createCategories() {
+    const suffix = randomUUID().slice(0, 8);
+    const ids: string[] = [];
+    for (const name of ['Red', 'Green', 'Blue']) {
+      const category = await adapter.create(categories, {
+        name: `${name} ${suffix}`,
+        description: name,
+        createdById: '1',
+      });
+      ids.push(String((category as { id: number }).id));
+    }
+    return { suffix, ids };
+  }
+
+  it('writes, replaces, clears, filters, and searches many-to-many relations', async () => {
+    const { suffix, ids: [red, green, blue] } = await createCategories();
+    const created = await adapter.create(products, {
+      sku: suffix,
+      name: `Paint ${suffix}`,
+      unitPrice: 12.5,
+      unitsInStock: '3',
+      categories: [red, green],
+    });
+    const id = String((created as { id: number }).id);
+    assert.deepEqual(names(created), [`Green ${suffix}`, `Red ${suffix}`]);
+    assert.equal(String((created as { unitPrice: unknown }).unitPrice), '12.5');
+
+    const replaced = await adapter.update(products, id, { categories: [green, blue], unitPrice: '13.75' });
+    assert.deepEqual(names(replaced), [`Blue ${suffix}`, `Green ${suffix}`]);
+    assert.equal(String((replaced as { unitPrice: unknown }).unitPrice), '13.75');
+
+    const page = { page: 1, pageSize: 10 };
+    const byCategory = async (value: string | string[]) =>
+      (await adapter.findMany(products, { ...page, filters: { categories: value } })).total;
+    assert.deepEqual([await byCategory(red), await byCategory(blue), await byCategory([red, green])], [0, 1, 1]);
+    assert.equal((await adapter.findMany(products, { ...page, search: `blue ${suffix}` })).total, 1);
+    assert.equal((await adapter.findMany(products, { ...page, search: `red ${suffix}` })).total, 0);
+
+    assert.deepEqual(names(await adapter.update(products, id, { name: 'Renamed' })), [
+      `Blue ${suffix}`,
+      `Green ${suffix}`,
+    ]);
+    assert.deepEqual(names(await adapter.update(products, id, { categories: [] })), []);
+  });
+
+  it('rolls back the whole update when a related record does not exist', async () => {
+    const { suffix, ids: [red] } = await createCategories();
+    const created = await adapter.create(products, {
+      sku: suffix,
+      name: 'Before',
+      unitPrice: 1,
+      unitsInStock: 1,
+      categories: [red],
+    });
+    const id = String((created as { id: number }).id);
+
+    await assert.rejects(adapter.update(products, id, { name: 'After', categories: ['999999'] }));
+    const record = await adapter.findOne(products, id);
+    assert.equal((record as { name: string }).name, 'Before');
+    assert.deepEqual(names(record), [`Red ${suffix}`]);
+  });
+
+  it('searches enum and number fields as text and takes wildcards literally', async () => {
+    const search = async (target: AdminAdapterResource, field: string, value: string) =>
+      (await adapter.findMany(
+        { ...target, search: [{ kind: 'field', path: field, label: field }] },
+        { page: 1, pageSize: 10, search: value },
+      )).total;
+
+    assert.equal(await search(resource, 'role', 'EDIT'), 1);
+    assert.equal(await search(orderResource, 'total', '349.5'), 1);
+    assert.equal(await search(resource, 'email', '%'), 0);
+    assert.equal(await search(resource, 'email', '_'), 0);
+  });
+
+  it('accepts dates as text and reports missing records', async () => {
+    const [order] = (await adapter.findMany(orderResource, { page: 1, pageSize: 1 })).items;
+    const updated = await adapter.update(orderResource, String((order as { id: number }).id), {
+      orderDate: '2026-05-06',
+      fulfillmentAt: '2026-05-06T10:00:00.000Z',
+    });
+    assert.equal(new Date((updated as { orderDate: string }).orderDate).toISOString().slice(0, 10), '2026-05-06');
+    assert.equal(
+      (updated as { fulfillmentAt: Date }).fulfillmentAt.toISOString(),
+      '2026-05-06T10:00:00.000Z',
+    );
+
+    await assert.rejects(adapter.update(resource, '999999', { phone: '1' }), /User "999999" not found/);
+    await assert.rejects(adapter.delete(resource, '999999'), /User "999999" not found/);
+  });
+}
+
 async function createInMemoryHarness(): Promise<AdapterHarness> {
   const store = createInMemoryAdminStore();
   const adapter = new InMemoryAdminAdapter(store);
@@ -519,19 +644,7 @@ async function createPrismaHarness(): Promise<AdapterHarness> {
   await createDatabase(databaseName);
 
   const databaseUrl = buildDatabaseUrlForDatabase(databaseName);
-  await execFileAsync(resolveNpx(), [
-    'prisma',
-    'db',
-    'push',
-    '--config',
-    'examples/prisma-demo-app/prisma.config.ts',
-    '--url',
-    databaseUrl,
-  ], {
-    shell: process.platform === 'win32',
-    cwd: process.cwd(),
-    env: process.env,
-  });
+  await pushPrisma7Schema(databaseUrl);
 
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: databaseUrl }),
@@ -569,6 +682,114 @@ async function createPrismaHarness(): Promise<AdapterHarness> {
     },
     async getIdByEmail(email: string) {
       const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+      return String(user.id);
+    },
+  };
+}
+
+async function pushPrisma7Schema(databaseUrl: string): Promise<void> {
+  await execFileAsync(resolveNpx(), [
+    'prisma',
+    'db',
+    'push',
+    '--config',
+    'examples/prisma-demo-app/prisma.config.ts',
+    '--url',
+    databaseUrl,
+  ], {
+    shell: process.platform === 'win32',
+    cwd: process.cwd(),
+    env: process.env,
+  });
+}
+
+async function createPrisma8Harness(): Promise<AdapterHarness> {
+  const databaseName = `adapter_contract_prisma_8_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
+  await createDatabase(databaseName);
+  const databaseUrl = buildDatabaseUrlForDatabase(databaseName);
+  await runPrisma8Cli(['db', 'init', '--config', 'examples/prisma-8-demo-app/prisma.config.ts'], {
+    PRISMA_8_DATABASE_URL: databaseUrl,
+  });
+
+  return buildPrisma8Harness(
+    databaseName,
+    databaseUrl,
+    'examples/prisma-8-demo-app/src/prisma/contract.json',
+    (orderDate) => orderDate,
+  );
+}
+
+async function createPrisma8HarnessForPrisma7Schema(): Promise<AdapterHarness> {
+  const databaseName = `adapter_contract_prisma_7_8_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
+  await createDatabase(databaseName);
+  const databaseUrl = buildDatabaseUrlForDatabase(databaseName);
+  const outputDir = await mkdtemp(path.join(tmpdir(), 'nestjs-dj-admin-prisma-8-'));
+
+  try {
+    const config = ['--config', 'tests/fixtures/prisma-7-schema.config.ts'];
+    const env = { PRISMA_8_CONTRACT_OUTPUT: outputDir, PRISMA_8_DATABASE_URL: databaseUrl };
+    await Promise.all([
+      pushPrisma7Schema(databaseUrl),
+      runPrisma8Cli(['contract', 'emit', ...config], env),
+    ]);
+    await runPrisma8Cli(['db', 'sign', ...config], env);
+
+    return await buildPrisma8Harness(
+      databaseName,
+      databaseUrl,
+      path.join(outputDir, 'contract.json'),
+      (orderDate) => new Date(orderDate),
+    );
+  } finally {
+    await rm(outputDir, { recursive: true, force: true });
+  }
+}
+
+async function runPrisma8Cli(args: string[], env: NodeJS.ProcessEnv): Promise<void> {
+  await execFileAsync(process.execPath, ['scripts/prisma-8.mjs', ...args], {
+    cwd: process.cwd(),
+    env: { ...process.env, ...env },
+  });
+}
+
+async function buildPrisma8Harness(
+  databaseName: string,
+  databaseUrl: string,
+  contractPath: string,
+  toOrderDate: (orderDate: string) => string | Date,
+): Promise<AdapterHarness> {
+  const contract = contractFromJson<any>(JSON.parse(await readFile(contractPath, 'utf8')));
+  const db: any = postgres({ contract, url: databaseUrl });
+  const { User, Order } = db.orm.public;
+
+  return {
+    adapter: new Prisma8AdminAdapter(db),
+    resource: createUserResource(PrismaUser),
+    orderResource: createOrderResource(PrismaOrder),
+    async reset() {
+      await Order.where(all()).deleteAll();
+      await User.where(all()).deleteAll();
+      const userIds: Record<string, number> = {};
+      for (const user of TEST_USERS) {
+        userIds[user.email] = (await User.create({ ...user })).id;
+      }
+      for (const { userEmail, ...order } of TEST_ORDERS) {
+        await Order.create({
+          ...order,
+          orderDate: toOrderDate(order.orderDate),
+          fulfillmentAt: order.fulfillmentAt ? new Date(order.fulfillmentAt) : null,
+          userId: userIds[userEmail],
+          total: new BigNumber(order.total),
+        });
+      }
+    },
+    async dispose() {
+      await db.close();
+      await dropDatabase(databaseName);
+    },
+    async getIdByEmail(email: string) {
+      const user = await User.first({ email });
+      assert.ok(user, `Expected to find seeded user ${email}`);
       return String(user.id);
     },
   };
@@ -682,6 +903,43 @@ function createOrderResource(model: unknown): AdminAdapterResource {
         },
       },
       { name: 'status', label: 'Status', input: 'select', required: true, readOnly: false },
+    ],
+  };
+}
+
+function createCategoryResource(): AdminAdapterResource {
+  return { resourceName: 'categories', label: 'Category', search: [], filters: [], fields: [] };
+}
+
+function createProductResource(): AdminAdapterResource {
+  return {
+    resourceName: 'products',
+    label: 'Product',
+    search: [
+      {
+        kind: 'relation',
+        path: 'categories.name',
+        label: 'category name',
+        relationField: 'categories',
+        relationResource: 'categories',
+        targetField: 'name',
+        valueField: 'id',
+        relationKind: 'many-to-many',
+      },
+    ],
+    filters: ['categories'],
+    fields: [
+      {
+        name: 'categories',
+        label: 'Categories',
+        input: 'multiselect',
+        required: false,
+        readOnly: false,
+        relation: {
+          kind: 'many-to-many',
+          option: { resource: 'categories', labelField: 'name', valueField: 'id' },
+        },
+      },
     ],
   };
 }

@@ -1,0 +1,114 @@
+// use prisma-8
+
+capabilities {
+  +postgres15
+  +postgresDriver
+}
+
+enum Role {
+  @@type("pg/text@1")
+  admin  = "admin"
+  editor = "editor"
+  viewer = "viewer"
+}
+
+enum OrderStatus {
+  @@type("pg/text@1")
+  pending   = "pending"
+  paid      = "paid"
+  cancelled = "cancelled"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  phone        String   @default("")
+  profileUrl   String   @default("")
+  role         Role
+  passwordHash String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @onCreate(now()) @onUpdate(now())
+  orders       Order[]
+}
+
+model Order {
+  id            Int           @id @default(autoincrement())
+  number        String        @unique
+  orderDate     Date
+  deliveryTime  String?
+  fulfillmentAt DateTime?
+  user          User          @relation(fields: [userId], references: [id])
+  userId        Int
+  status        OrderStatus
+  total         Decimal(precision: 10, scale: 2)
+  internalNote  String        @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @onCreate(now()) @onUpdate(now())
+  orderDetails  OrderDetail[]
+}
+
+model Product {
+  id           Int                              @id @default(autoincrement())
+  sku          String                           @unique
+  name         String
+  unitPrice    Decimal(precision: 10, scale: 2)
+  unitsInStock Int
+  discontinued Boolean                          @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime                         @default(now())
+  updatedAt    DateTime                         @onCreate(now()) @onUpdate(now())
+  orderDetails OrderDetail[]
+  categories   Category[]
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String
+  createdById Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @onCreate(now()) @onUpdate(now())
+  products    Product[]
+}
+
+// Prisma 8 schemas spell out the join model of a many-to-many relation.
+model ProductCategory {
+  productId  Int
+  categoryId Int
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+}
+
+model OrderDetail {
+  id        Int                              @id @default(autoincrement())
+  order     Order                            @relation(fields: [orderId], references: [id])
+  orderId   Int
+  product   Product                          @relation(fields: [productId], references: [id])
+  productId Int
+  unitPrice Decimal(precision: 10, scale: 2)
+  quantity  Int
+  discount  Decimal(precision: 4, scale: 2)
+  createdAt DateTime                         @default(now())
+  updatedAt DateTime                         @onCreate(now()) @onUpdate(now())
+}
+
+model AdminAuditLog {
+  id            String   @id
+  timestamp     DateTime
+  action        String
+  actorId       String
+  actorRole     String
+  actorEmail    String?
+  summary       String
+  resourceName  String?
+  resourceLabel String?
+  objectId      String?
+  objectLabel   String?
+  actionLabel   String?
+  count         Int?
+
+  @@index([timestamp, id])
+}
