@@ -1012,14 +1012,19 @@ function extractUniqueViolationFields(
     detail?: string;
     meta?: {
       target?: unknown;
-      driverAdapterError?: { cause?: { constraint?: { fields?: unknown } } };
+      driverAdapterError?: {
+        cause?: { constraint?: { fields?: unknown; index?: unknown }; table?: unknown };
+      };
     };
   };
 
   if (candidate.code === 'P2002') {
-    // Prisma driver adapters report the columns on the adapter error instead of `meta.target`.
+    // Prisma driver adapters report the columns, or since 7.10 only the constraint name,
+    // on the adapter error instead of `meta.target`.
+    const cause = candidate.meta?.driverAdapterError?.cause;
     const target = candidate.meta?.target
-      ?? candidate.meta?.driverAdapterError?.cause?.constraint?.fields;
+      ?? cause?.constraint?.fields
+      ?? parsePrismaUniqueIndex(cause?.constraint?.index, cause?.table, schema);
     const fields = Array.isArray(target)
       ? target.filter((value): value is string => typeof value === 'string')
       : [];
@@ -1055,6 +1060,42 @@ function extractUniqueViolationFields(
   }
 
   return null;
+}
+
+// Prisma names unique constraints `<Table>_<field>[_<field>]_key` unless they are mapped explicitly.
+function parsePrismaUniqueIndex(
+  index: unknown,
+  table: unknown,
+  schema: AdminResourceSchema,
+): string[] {
+  if (typeof index !== 'string' || typeof table !== 'string') {
+    return [];
+  }
+
+  const prefix = `${table}_`;
+  const suffix = '_key';
+  if (!index.startsWith(prefix) || !index.endsWith(suffix)) {
+    return [];
+  }
+
+  const knownFields = new Set(schema.fields.map((field) => field.name));
+  const segments = index.slice(prefix.length, -suffix.length).split('_');
+  const fields: string[] = [];
+
+  while (segments.length > 0) {
+    let length = segments.length;
+    while (length > 0 && !knownFields.has(segments.slice(0, length).join('_'))) {
+      length -= 1;
+    }
+
+    if (length === 0) {
+      return [];
+    }
+
+    fields.push(segments.splice(0, length).join('_'));
+  }
+
+  return fields;
 }
 
 function filterKnownFields(fields: string[], schema: AdminResourceSchema): string[] {

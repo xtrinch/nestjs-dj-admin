@@ -120,7 +120,7 @@ export interface BullMqJobLike {
   processedOn?: number;
   finishedOn?: number;
   failedReason?: string;
-  stacktrace?: string[];
+  stacktrace?: string[] | null;
   returnvalue?: unknown;
   getState(): Promise<string>;
   retry(): Promise<void>;
@@ -698,7 +698,7 @@ async function serializeJob(job: BullMqJobLike): Promise<QueueJobDetails> {
     finishedAt: asIso(job.finishedOn),
     failedReason: job.failedReason,
     result: job.returnvalue,
-    stackTrace: job.stacktrace,
+    stackTrace: job.stacktrace ?? undefined,
   };
 }
 
