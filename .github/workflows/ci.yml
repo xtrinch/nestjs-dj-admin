@@ -77,7 +77,8 @@ jobs:
 
   frontend-smoke:
     name: Frontend Validation
-    runs-on: ubuntu-latest
+    # Playwright 1.59 does not support Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
