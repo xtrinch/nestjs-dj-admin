@@ -1,6 +1,6 @@
 {
   "name": "nestjs-dj-admin",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "description": "NestJS-native admin framework inspired by Django admin",
   "keywords": [
     "nestjs",
