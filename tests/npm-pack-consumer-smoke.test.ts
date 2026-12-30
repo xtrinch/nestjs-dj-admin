@@ -126,6 +126,15 @@ for (const Adapter of [MikroOrmAdminAdapter, PrismaAdminAdapter, TypeOrmAdminAda
       'TypeOrmAdminAdapter requires "typeorm". Install it with: npm install typeorm',
     ]);
   });
+
+  it('exposes the Prisma 8 adapter on its own entry point', async () => {
+    await writeFile(
+      path.join(tempDir, 'prisma-8.mjs'),
+      `import('nestjs-dj-admin/prisma-8').catch((error) => console.log(error.message));\n`,
+    );
+    const { stdout } = await execFileAsync(process.execPath, ['prisma-8.mjs'], { cwd: tempDir });
+    assert.match(stdout, /Cannot find package '@prisma\/orm-postgres' imported from .*prisma-8\.adapter\.js/);
+  });
 });
 
 async function packTarball(

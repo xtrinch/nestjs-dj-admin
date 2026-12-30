@@ -81,6 +81,8 @@ npm install @mikro-orm/core
 npm install @prisma/client
 ```
 
+Prisma 8 uses different packages. See [Prisma 8 (PostgreSQL)](#prisma-8-postgresql).
+
 Then mount the admin module and provide the matching adapter.
 
 TypeORM:
@@ -155,6 +157,37 @@ import { ADMIN_ADAPTER, AdminModule, PrismaAdminAdapter } from 'nestjs-dj-admin'
 })
 export class AppModule {}
 ```
+
+#### Prisma 8 (PostgreSQL)
+
+Prisma 8 has a new client, so it has its own adapter. `PrismaAdminAdapter` keeps supporting Prisma 6 and 7.
+
+If your app doesn't have a Prisma 8 client yet, set one up with `npx prisma@8 orm init`. Then pass that client to the adapter:
+
+```ts
+import { Module } from '@nestjs/common';
+import { ADMIN_ADAPTER, AdminModule } from 'nestjs-dj-admin';
+import { Prisma8AdminAdapter } from 'nestjs-dj-admin/prisma-8';
+import { db } from './prisma/db.js';
+
+@Module({
+  imports: [
+    AdminModule.forRoot({
+      path: '/admin',
+    }),
+  ],
+  providers: [
+    {
+      provide: ADMIN_ADAPTER,
+      useValue: new Prisma8AdminAdapter(db),
+    },
+  ],
+})
+export class AppModule {}
+```
+
+- Models are matched by name: `@AdminResource({ model: User })` uses the `User` model of your schema.
+- You can keep your Prisma 7 schema and migrations while you move over. Prisma 8 reads that schema through `prisma7Schema(...)`, including implicit many-to-many relations, and the adapter works with it. After each Prisma 7 migration, run `contract emit` and `db sign` with the Prisma 8 CLI.
 
 Define create and update DTOs for a resource:
 
@@ -236,14 +269,16 @@ Build the library UI assets and start your app. The admin API and UI will be mou
 
 ## ORM Support
 
-`nestjs-dj-admin` supports four adapter modes:
+`nestjs-dj-admin` supports five adapter modes:
 
 - `TypeOrmAdminAdapter`
   Use when your app already uses TypeORM repositories/entities.
 - `MikroOrmAdminAdapter`
   Use when your app already uses MikroORM entities and an injected `EntityManager`.
 - `PrismaAdminAdapter`
-  Use when your app already uses a `PrismaClient`.
+  Use when your app already uses a `PrismaClient` (Prisma 6 or 7).
+- `Prisma8AdminAdapter` from `nestjs-dj-admin/prisma-8`
+  Use when your app uses Prisma 8 with PostgreSQL.
 - `InMemoryAdminAdapter`
   Use for tests, isolated demos, or non-persistent admin fixtures.
 
@@ -261,6 +296,7 @@ The repository keeps runnable demo apps for each supported ORM plus an external-
 - [examples/typeorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/README.md)
 - [examples/mikroorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/README.md)
 - [examples/prisma-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/README.md)
+- [examples/prisma-8-demo-app/README.md](examples/prisma-8-demo-app/README.md)
 - [examples/in-memory-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/in-memory-demo-app/README.md)
 - [examples/external-auth-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/external-auth-demo-app/README.md)
 
@@ -294,6 +330,14 @@ npm run prisma:setup:example
 npm run dev:prisma-example
 ```
 
+Prisma 8 example:
+
+```bash
+docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres
+npm run prisma-8:setup:example
+npm run dev:prisma-8-example
+```
+
 In-memory example:
 
 ```bash
@@ -311,6 +355,7 @@ The PostgreSQL-backed demos use separate databases by default so they can run si
 - TypeORM: `nestjs_dj_admin_demo`
 - MikroORM: `nestjs_dj_admin_mikroorm`
 - Prisma: `nestjs_dj_admin_prisma`
+- Prisma 8: `nestjs_dj_admin_prisma_8`
 
 ## Public API
 
@@ -922,7 +967,7 @@ The repo test split is intentional:
 - `npm run test:e2e`
   Fast generic backend E2E against the in-memory fixture app.
 - `npm run test:e2e:demos`
-  Real database-backed demo E2E for TypeORM, Prisma, and MikroORM.
+  Real database-backed demo E2E for TypeORM, Prisma, Prisma 8, and MikroORM.
 - `npm run test:frontend-smoke`
   Frontend smoke coverage against the generic admin fixture.
 
@@ -1708,12 +1753,13 @@ docker compose -f examples/typeorm-demo-app/docker-compose.yml down -v
 
 ## Testing
 
-Adapter contract coverage is available across all four adapters:
+Adapter contract coverage is available across all five adapters:
 
 - in-memory
 - TypeORM
 - MikroORM
 - Prisma
+- Prisma 8
 
 Covered adapter behavior:
 
@@ -1788,6 +1834,7 @@ The package is developed and tested against:
 | TypeORM | `^0.3.25 \|\| ^1.0.0` |
 | MikroORM Core | `^7.0.11` |
 | Prisma Client | `^6.15.0 \|\| ^7.0.0` |
+| Prisma 8 (PostgreSQL) | `^8.0.1` |
 | BullMQ | `^5.74.1 \|\| ^6.0.0` |
 | Express | `5.x` |
 
@@ -1796,6 +1843,7 @@ Adapter dependencies are optional unless you use that adapter:
 - `typeorm` is optional if you are not using `TypeOrmAdminAdapter`
 - `@mikro-orm/core` is optional if you are not using `MikroOrmAdminAdapter`
 - `@prisma/client` is optional if you are not using `PrismaAdminAdapter`
+- `@prisma/orm-postgres` is optional if you are not using `Prisma8AdminAdapter`
 - `bullmq` is optional if you are not using `BullMqQueueAdapter`
 
 ## Release Policy And Versioning Expectations

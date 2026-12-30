@@ -1008,6 +1008,7 @@ function extractUniqueViolationFields(
 
   const candidate = error as {
     code?: string;
+    sqlState?: string;
     message?: string;
     detail?: string;
     meta?: {
@@ -1037,7 +1038,8 @@ function extractUniqueViolationFields(
     return null;
   }
 
-  if (candidate.code === '23505') {
+  // Prisma 8 reports the Postgres error code as sqlState.
+  if (candidate.code === '23505' || candidate.sqlState === '23505') {
     const match = text.match(/Key \(([^)]+)\)=/i);
     const fields = match?.[1]
       ?.split(',')

@@ -164,6 +164,9 @@ jobs:
       - name: Setup Prisma example database
         run: npm run prisma:setup:example
 
+      - name: Setup Prisma 8 example database
+        run: npm run prisma-8:setup:example
+
       - name: Setup MikroORM example database
         run: npm run mikroorm:setup:example
 

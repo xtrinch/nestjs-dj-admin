@@ -7,6 +7,7 @@ src/**/*.js.map
 
 frontend/admin-app/dist/
 examples/demo-app/dist/
+examples/prisma-8-demo-app/migrations/
 
 .env
 .env.local

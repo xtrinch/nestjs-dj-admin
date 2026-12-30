@@ -41,6 +41,10 @@
     "./bullmq-queue-extension": {
       "types": "./dist/src/extensions/bullmq-queue/index.d.ts",
       "import": "./dist/src/extensions/bullmq-queue/index.js"
+    },
+    "./prisma-8": {
+      "types": "./dist/src/prisma-8/index.d.ts",
+      "import": "./dist/src/prisma-8/index.js"
     }
   },
   "imports": {
@@ -58,11 +62,12 @@
   },
   "scripts": {
     "clean:shadow": "node scripts/clean-shadow-build.mjs",
-    "clean": "npm run clean:shadow && rm -rf dist examples/typeorm-demo-app/dist examples/in-memory-demo-app/dist examples/external-auth-demo-app/dist examples/prisma-demo-app/dist examples/mikroorm-demo-app/dist",
+    "clean": "npm run clean:shadow && rm -rf dist examples/typeorm-demo-app/dist examples/in-memory-demo-app/dist examples/external-auth-demo-app/dist examples/prisma-demo-app/dist examples/prisma-8-demo-app/dist examples/mikroorm-demo-app/dist",
     "dev:typeorm-example": "npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/typeorm-demo-app/src --ext ts --exec \"node --import @swc-node/register/esm-register examples/typeorm-demo-app/src/main.ts\"",
     "dev:inmemory-example": "npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/in-memory-demo-app/src --ext ts --exec \"node --import @swc-node/register/esm-register examples/in-memory-demo-app/src/main.ts\"",
     "dev:external-auth-example": "npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/in-memory-demo-app/src --watch examples/external-auth-demo-app/src --ext ts --exec \"node --import @swc-node/register/esm-register examples/external-auth-demo-app/src/main.ts\"",
     "dev:prisma-example": "npm run prisma:generate:example && npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/prisma-demo-app/src --watch examples/prisma-demo-app/prisma --ext ts,prisma --exec \"node --import @swc-node/register/esm-register examples/prisma-demo-app/src/main.ts\"",
+    "dev:prisma-8-example": "npm run prisma-8:emit:example && npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/prisma-demo-app/src --watch examples/prisma-8-demo-app/src --ext ts,json --exec \"node --import @swc-node/register/esm-register examples/prisma-8-demo-app/src/main.ts\"",
     "dev:mikroorm-example": "npm run mikroorm:setup:example && npm run clean:shadow && nodemon --watch src --watch examples/shared/src --watch examples/mikroorm-demo-app/src --ext ts --exec \"node --import @swc-node/register/esm-register examples/mikroorm-demo-app/src/main.ts\"",
     "dev:built-consumer-example": "npm run build:built-consumer-example && npm run start:built-consumer-example",
     "dev:example": "npm run dev:typeorm-example",
@@ -82,15 +87,18 @@
     "build:inmemory-example": "npm run clean && npm run build:lib && tsc -p examples/in-memory-demo-app/tsconfig.json",
     "build:external-auth-example": "npm run clean && npm run build:lib && tsc -p examples/external-auth-demo-app/tsconfig.json",
     "build:prisma-example": "npm run prisma:generate:example && npm run clean && npm run build:lib && tsc -p examples/prisma-demo-app/tsconfig.json",
+    "build:prisma-8-example": "npm run prisma-8:emit:example && npm run clean && npm run build:lib && tsc -p examples/prisma-8-demo-app/tsconfig.json",
     "build:mikroorm-example": "npm run mikroorm:setup:example && npm run clean && npm run build:lib && tsc -p examples/mikroorm-demo-app/tsconfig.json",
     "build:built-consumer-example": "npm run clean && npm run build:lib && tsc -p examples/built-consumer-demo-app/tsconfig.json",
     "build:example": "npm run build:typeorm-example",
-    "build:examples": "npm run prisma:generate:example && npm run mikroorm:setup:example && npm run clean && npm run build:lib && tsc -p examples/typeorm-demo-app/tsconfig.json && tsc -p examples/in-memory-demo-app/tsconfig.json && tsc -p examples/external-auth-demo-app/tsconfig.json && tsc -p examples/prisma-demo-app/tsconfig.json && tsc -p examples/mikroorm-demo-app/tsconfig.json",
+    "build:examples": "npm run prisma:generate:example && npm run mikroorm:setup:example && npm run clean && npm run build:lib && tsc -p examples/typeorm-demo-app/tsconfig.json && tsc -p examples/in-memory-demo-app/tsconfig.json && tsc -p examples/external-auth-demo-app/tsconfig.json && tsc -p examples/prisma-demo-app/tsconfig.json && tsc -p examples/prisma-8-demo-app/tsconfig.json && tsc -p examples/mikroorm-demo-app/tsconfig.json",
     "typeorm:setup:example": "node --import @swc-node/register/esm-register scripts/setup-typeorm-example.mjs",
     "mikroorm:setup:example": "node scripts/setup-mikroorm-example.mjs",
     "prisma:generate:example": "prisma generate --config examples/prisma-demo-app/prisma.config.ts",
     "prisma:migrate:deploy:example": "prisma migrate deploy --config examples/prisma-demo-app/prisma.config.ts",
     "prisma:setup:example": "node scripts/setup-prisma-example.mjs && npm run prisma:migrate:deploy:example && npm run prisma:generate:example",
+    "prisma-8:emit:example": "node scripts/prisma-8.mjs contract emit --config examples/prisma-8-demo-app/prisma.config.ts",
+    "prisma-8:setup:example": "node scripts/setup-prisma-8-example.mjs && npm run prisma-8:emit:example && node scripts/prisma-8.mjs db init --config examples/prisma-8-demo-app/prisma.config.ts",
     "check": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"examples/**/*.ts\" \"frontend/admin-app/src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
     "lint:fix": "eslint \"src/**/*.ts\" \"examples/**/*.ts\" \"frontend/admin-app/src/**/*.{ts,tsx}\" \"tests/**/*.ts\" --fix",
@@ -102,8 +110,9 @@
     "test:smoke:built-consumer": "node --import tsx --test tests/built-consumer-demo-smoke.test.ts",
     "test:smoke:npm-pack-consumer": "node --import tsx --test tests/npm-pack-consumer-smoke.test.ts",
     "test:e2e:prisma-demo": "node --import tsx --test tests/prisma-demo-e2e.test.ts",
+    "test:e2e:prisma-8-demo": "node --import tsx --test tests/prisma-8-demo-e2e.test.ts",
     "test:e2e:mikroorm-demo": "node --import tsx --test tests/mikroorm-demo-e2e.test.ts",
-    "test:e2e:demos": "node --import tsx --test tests/typeorm-demo-e2e.test.ts tests/prisma-demo-e2e.test.ts tests/mikroorm-demo-e2e.test.ts",
+    "test:e2e:demos": "node --import tsx --test tests/typeorm-demo-e2e.test.ts tests/prisma-demo-e2e.test.ts tests/prisma-8-demo-e2e.test.ts tests/mikroorm-demo-e2e.test.ts",
     "test:frontend-smoke": "npm run build:ui && node --import tsx --test tests/admin-frontend-smoke.test.ts"
   },
   "dependencies": {
@@ -115,6 +124,7 @@
     "@nestjs/core": "^11.1.6 || ^12.0.0",
     "@nestjs/platform-express": "^11.1.6 || ^12.0.0",
     "@prisma/client": "^6.15.0 || ^7.0.0",
+    "@prisma/orm-postgres": "^8.0.1",
     "bullmq": "^5.74.1 || ^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2 || ^0.15.1",
@@ -128,6 +138,9 @@
       "optional": true
     },
     "@prisma/client": {
+      "optional": true
+    },
+    "@prisma/orm-postgres": {
       "optional": true
     },
     "bullmq": {
@@ -151,11 +164,18 @@
     "@nestjs/core": "12.8.0",
     "@nestjs/platform-express": "12.8.0",
     "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/cli-engine": "0.12.5",
     "@prisma/client": "^7.10.1",
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
     "@swc-node/register": "^1.12.1",
     "@swc/core": "^1.16.32",
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
@@ -178,6 +198,7 @@
     "react-dom": "19.3.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "^7.8.2",
+    "temporal-polyfill": "^1.0.9",
     "tsx": "4.23.18",
     "typeorm": "1.1.4",
     "typescript": "~6.0.3",
