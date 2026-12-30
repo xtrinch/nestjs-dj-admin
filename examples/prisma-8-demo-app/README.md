@@ -14,6 +14,14 @@ npm run dev:prisma-8-example
 
 The setup command creates the demo database if needed, compiles the schema and creates the tables. The app adds demo data on first start.
 
+## Built run
+
+```bash
+npm run prisma-8:setup:example
+npm run build:prisma-8-example
+npm run start:prisma-8-example
+```
+
 ## Logins
 
 | Email | Password |

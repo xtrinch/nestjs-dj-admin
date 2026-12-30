@@ -972,6 +972,8 @@ The repo test split is intentional:
   Real database-backed demo E2E for TypeORM, Prisma, Prisma 8, and MikroORM.
 - `npm run test:frontend-smoke`
   Frontend smoke coverage against the generic admin fixture.
+- `npm run test:smoke:compiled-demos`
+  Starts every compiled demo after `npm run build:examples` and checks the admin page and login.
 
 CI runs all of these, including the ORM demo E2E matrix, so first-class ORM support is enforced at runtime rather than only by compile checks.
 
