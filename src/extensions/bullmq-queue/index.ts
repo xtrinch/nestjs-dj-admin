@@ -162,7 +162,8 @@ export class BullMqQueueAdapter implements QueueAdapter {
       key: queueKey,
       label: queue.name,
       counts: {
-        waiting: counts['waiting'] ?? 0,
+        // BullMQ reports waiting jobs of a paused queue under a separate `paused` count.
+        waiting: (counts['waiting'] ?? 0) + (counts['paused'] ?? 0),
         active: counts['active'] ?? 0,
         delayed: counts['delayed'] ?? 0,
         failed: counts['failed'] ?? 0,
