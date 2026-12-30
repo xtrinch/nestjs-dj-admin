@@ -43,6 +43,11 @@ describe('Built consumer demo smoke', { timeout: 180_000 }, () => {
     }
   });
 
+  it('serves the admin page', async () => {
+    const page = await fetch(`${adminBaseUrl}/`);
+    assert.equal(page.status, 200);
+  });
+
   it('boots a built consumer demo with extension metadata', async () => {
     const unauthenticated = await fetch(`${adminBaseUrl}/_meta`);
     assert.equal(unauthenticated.status, 401);
