@@ -16,6 +16,7 @@ Runs the admin backend at `http://127.0.0.1:3000/admin` using:
 
 ```bash
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres grafana redis
 npm run typeorm:setup:example
 npm run dev:typeorm-example

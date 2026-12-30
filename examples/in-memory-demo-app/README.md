@@ -12,6 +12,7 @@ Runs the admin backend at `http://127.0.0.1:3000/admin` using:
 
 ```bash
 npm install
+npm run build:ui
 npm run dev:inmemory-example
 ```
 
