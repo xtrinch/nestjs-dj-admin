@@ -6,6 +6,7 @@ Runnable demo of `nestjs-dj-admin` on Prisma 8 and PostgreSQL. It serves the adm
 
 ```bash
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres
 npm run prisma-8:setup:example
 npm run dev:prisma-8-example

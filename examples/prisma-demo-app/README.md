@@ -11,12 +11,19 @@ Runs the admin backend at `http://127.0.0.1:3000/admin` using:
 
 ## Clean setup
 
+You need Node.js 24 and Docker.
+
 ```bash
+git clone https://github.com/xtrinch/nestjs-dj-admin.git
+cd nestjs-dj-admin
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres
 npm run prisma:setup:example
 npm run dev:prisma-example
 ```
+
+Then open <http://127.0.0.1:3000/admin> and sign in with one of the [seeded logins](#seeded-admin-logins).
 
 ## Built run
 

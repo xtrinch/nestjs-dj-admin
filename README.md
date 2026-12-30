@@ -8,6 +8,8 @@ NestJS-native admin framework inspired by Django admin, packaged as an npm libra
 
 ![Demo: signing in, filtering orders, inspecting queue jobs, creating a user, and checking the audit log](https://raw.githubusercontent.com/xtrinch/nestjs-dj-admin/main/docs/demo.gif)
 
+**[Try the Prisma example](examples/prisma-demo-app/README.md)**
+
 ## It gives you:
 
 - server-side resource registration
@@ -293,12 +295,12 @@ Current adapter coverage across the first-class ORMs includes:
 
 The repository keeps runnable demo apps for each supported ORM plus an external-auth integration example:
 
-- [examples/typeorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/README.md)
-- [examples/mikroorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/README.md)
-- [examples/prisma-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/README.md)
+- [examples/typeorm-demo-app/README.md](examples/typeorm-demo-app/README.md)
+- [examples/mikroorm-demo-app/README.md](examples/mikroorm-demo-app/README.md)
+- [examples/prisma-demo-app/README.md](examples/prisma-demo-app/README.md)
 - [examples/prisma-8-demo-app/README.md](examples/prisma-8-demo-app/README.md)
-- [examples/in-memory-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/in-memory-demo-app/README.md)
-- [examples/external-auth-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/external-auth-demo-app/README.md)
+- [examples/in-memory-demo-app/README.md](examples/in-memory-demo-app/README.md)
+- [examples/external-auth-demo-app/README.md](examples/external-auth-demo-app/README.md)
 
 The example apps use a small Northwind-style back-office dataset. Shared example primitives live in `examples/shared`, while each demo app keeps its own ORM-specific models and thin `*.admin.ts` wrappers.
 
@@ -466,7 +468,7 @@ This is the right path when your app already has:
 
 See:
 
-- [examples/external-auth-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/external-auth-demo-app/README.md)
+- [examples/external-auth-demo-app/README.md](examples/external-auth-demo-app/README.md)
 
 ## Permissions
 
@@ -953,10 +955,10 @@ export class RedisAdminSessionStore implements AdminSessionStore {
 
 The examples show the full pattern in:
 
-- [examples/typeorm-demo-app/src/app.module.ts](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/src/app.module.ts)
-- [examples/mikroorm-demo-app/src/app.module.ts](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/src/app.module.ts)
-- [examples/prisma-demo-app/src/app.module.ts](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/src/app.module.ts)
-- [examples/in-memory-demo-app/src/app.module.ts](/Users/mojca/repos/nestjs-dj-admin/examples/in-memory-demo-app/src/app.module.ts)
+- [examples/typeorm-demo-app/src/app.module.ts](examples/typeorm-demo-app/src/app.module.ts)
+- [examples/mikroorm-demo-app/src/app.module.ts](examples/mikroorm-demo-app/src/app.module.ts)
+- [examples/prisma-demo-app/src/app.module.ts](examples/prisma-demo-app/src/app.module.ts)
+- [examples/in-memory-demo-app/src/app.module.ts](examples/in-memory-demo-app/src/app.module.ts)
 
 ## Testing
 
@@ -1364,9 +1366,9 @@ export class UserAdmin {}
 
 See the real example in:
 
-- [examples/typeorm-demo-app/src/modules/user/user.admin.ts](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/src/modules/user/user.admin.ts)
-- [examples/mikroorm-demo-app/src/modules/user/user.admin.ts](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/src/modules/user/user.admin.ts)
-- [examples/prisma-demo-app/src/modules/user/user.admin.ts](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/src/modules/user/user.admin.ts)
+- [examples/typeorm-demo-app/src/modules/user/user.admin.ts](examples/typeorm-demo-app/src/modules/user/user.admin.ts)
+- [examples/mikroorm-demo-app/src/modules/user/user.admin.ts](examples/mikroorm-demo-app/src/modules/user/user.admin.ts)
+- [examples/prisma-demo-app/src/modules/user/user.admin.ts](examples/prisma-demo-app/src/modules/user/user.admin.ts)
 
 ## Custom Actions
 
@@ -1382,8 +1384,8 @@ Action handlers receive the adapter, resolved resource metadata, authenticated a
 
 The shared examples define both action styles in:
 
-- [examples/shared/src/modules/order/shared.ts](/Users/mojca/repos/nestjs-dj-admin/examples/shared/src/modules/order/shared.ts)
-- [examples/shared/src/modules/user/shared.ts](/Users/mojca/repos/nestjs-dj-admin/examples/shared/src/modules/user/shared.ts)
+- [examples/shared/src/modules/order/shared.ts](examples/shared/src/modules/order/shared.ts)
+- [examples/shared/src/modules/user/shared.ts](examples/shared/src/modules/user/shared.ts)
 
 ## Audit Log
 
@@ -1518,9 +1520,9 @@ class PrismaAdminAuditStore implements AdminAuditStore {
 
 See the real implementations in:
 
-- [examples/prisma-demo-app/src/modules/admin-audit/prisma-admin-audit.store.ts](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/src/modules/admin-audit/prisma-admin-audit.store.ts)
-- [examples/mikroorm-demo-app/src/modules/admin-audit/mikroorm-admin-audit.store.ts](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/src/modules/admin-audit/mikroorm-admin-audit.store.ts)
-- [examples/typeorm-demo-app/src/modules/admin-audit/typeorm-admin-audit.store.ts](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/src/modules/admin-audit/typeorm-admin-audit.store.ts)
+- [examples/prisma-demo-app/src/modules/admin-audit/prisma-admin-audit.store.ts](examples/prisma-demo-app/src/modules/admin-audit/prisma-admin-audit.store.ts)
+- [examples/mikroorm-demo-app/src/modules/admin-audit/mikroorm-admin-audit.store.ts](examples/mikroorm-demo-app/src/modules/admin-audit/mikroorm-admin-audit.store.ts)
+- [examples/typeorm-demo-app/src/modules/admin-audit/typeorm-admin-audit.store.ts](examples/typeorm-demo-app/src/modules/admin-audit/typeorm-admin-audit.store.ts)
 
 This is intentionally closer to Django admin's `LogEntry` concept than to a compliance-grade immutable audit system.
 
@@ -1579,8 +1581,8 @@ This drives:
 
 See:
 
-- [examples/shared/src/modules/order/shared.ts](/Users/mojca/repos/nestjs-dj-admin/examples/shared/src/modules/order/shared.ts)
-- [examples/shared/src/modules/order-detail/shared.ts](/Users/mojca/repos/nestjs-dj-admin/examples/shared/src/modules/order-detail/shared.ts)
+- [examples/shared/src/modules/order/shared.ts](examples/shared/src/modules/order/shared.ts)
+- [examples/shared/src/modules/order-detail/shared.ts](examples/shared/src/modules/order-detail/shared.ts)
 
 ## Example Apps
 
@@ -1614,6 +1616,7 @@ Clean setup:
 
 ```bash
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres grafana redis
 npm run typeorm:setup:example
 npm run dev:typeorm-example
@@ -1640,7 +1643,7 @@ DB_NAME=nestjs_dj_admin_demo
 
 `typeorm:setup:example` creates the demo database if needed and runs the checked-in TypeORM migrations. The app still runs pending migrations on startup as a safety net.
 
-More detail: [examples/typeorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app/README.md)
+More detail: [examples/typeorm-demo-app/README.md](examples/typeorm-demo-app/README.md)
 
 ### MikroORM Setup
 
@@ -1650,6 +1653,7 @@ Clean setup:
 
 ```bash
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres
 npm run mikroorm:setup:example
 npm run dev:mikroorm-example
@@ -1675,7 +1679,7 @@ DB_NAME=nestjs_dj_admin_mikroorm
 
 `npm run mikroorm:setup:example` creates the demo database if needed. The app itself applies the checked-in MikroORM migration on startup.
 
-More detail: [examples/mikroorm-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app/README.md)
+More detail: [examples/mikroorm-demo-app/README.md](examples/mikroorm-demo-app/README.md)
 
 ### Prisma Setup
 
@@ -1685,6 +1689,7 @@ Clean setup:
 
 ```bash
 npm install
+npm run build:ui
 docker compose -f examples/typeorm-demo-app/docker-compose.yml up -d postgres
 npm run prisma:setup:example
 npm run dev:prisma-example
@@ -1706,7 +1711,7 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/nestjs_dj_admin_prism
 
 `npm run prisma:setup:example` creates the demo database if needed, applies the checked-in Prisma migrations, and generates the client.
 
-More detail: [examples/prisma-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app/README.md)
+More detail: [examples/prisma-demo-app/README.md](examples/prisma-demo-app/README.md)
 
 ### In-Memory Setup
 
@@ -1718,6 +1723,7 @@ Clean setup:
 
 ```bash
 npm install
+npm run build:ui
 npm run dev:inmemory-example
 ```
 
@@ -1728,7 +1734,7 @@ npm run build:inmemory-example
 npm run start:inmemory-example
 ```
 
-More detail: [examples/in-memory-demo-app/README.md](/Users/mojca/repos/nestjs-dj-admin/examples/in-memory-demo-app/README.md)
+More detail: [examples/in-memory-demo-app/README.md](examples/in-memory-demo-app/README.md)
 
 ### Shared Example Commands
 
@@ -1858,15 +1864,15 @@ Versioning expectations before `1.0.0`:
 
 - minor releases may still include breaking changes when they materially improve the public package shape
 - patch releases should stay focused on fixes and low-risk polish
-- release notes in [CHANGELOG.md](/Users/mojca/repos/nestjs-dj-admin/CHANGELOG.md) should call out any intentional breakage or upgrade-sensitive changes
+- release notes in [CHANGELOG.md](CHANGELOG.md) should call out any intentional breakage or upgrade-sensitive changes
 
 ## Package Shape
 
-- Public API entrypoint: [src/index.ts](/Users/mojca/repos/nestjs-dj-admin/src/index.ts)
+- Public API entrypoint: [src/index.ts](src/index.ts)
 - Library build output: `dist/`
 - Prebuilt admin UI assets: `dist/admin-ui/`
 - Example apps:
-  - [examples/typeorm-demo-app](/Users/mojca/repos/nestjs-dj-admin/examples/typeorm-demo-app)
-  - [examples/mikroorm-demo-app](/Users/mojca/repos/nestjs-dj-admin/examples/mikroorm-demo-app)
-  - [examples/in-memory-demo-app](/Users/mojca/repos/nestjs-dj-admin/examples/in-memory-demo-app)
-  - [examples/prisma-demo-app](/Users/mojca/repos/nestjs-dj-admin/examples/prisma-demo-app)
+  - [examples/typeorm-demo-app](examples/typeorm-demo-app)
+  - [examples/mikroorm-demo-app](examples/mikroorm-demo-app)
+  - [examples/in-memory-demo-app](examples/in-memory-demo-app)
+  - [examples/prisma-demo-app](examples/prisma-demo-app)
