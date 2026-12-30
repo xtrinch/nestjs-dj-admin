@@ -122,13 +122,14 @@ async function packTarball(
     });
 
     let output = '';
+    let errorOutput = '';
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', (chunk) => {
       output += chunk;
     });
     child.stderr.on('data', (chunk) => {
-      output += chunk;
+      errorOutput += chunk;
     });
 
     child.once('error', reject);
@@ -138,7 +139,7 @@ async function packTarball(
         return;
       }
 
-      reject(new Error(`npm pack failed\n${output}`));
+      reject(new Error(`npm pack failed\n${output}\n${errorOutput}`));
     });
   });
 

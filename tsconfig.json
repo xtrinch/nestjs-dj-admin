@@ -12,7 +12,6 @@
     "sourceMap": true,
     "rootDir": ".",
     "outDir": "./dist",
-    "baseUrl": ".",
     "paths": {
       "nestjs-dj-admin": ["./src/index.ts"],
       "nestjs-dj-admin/embed-page-extension": ["./src/extensions/embed/index.ts"],

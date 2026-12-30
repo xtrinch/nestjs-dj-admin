@@ -18,13 +18,12 @@ describe('Admin frontend smoke', { timeout: 90_000 }, () => {
   before(async () => {
     server = spawn(
       'node',
-      ['--loader', 'ts-node/esm', 'tests/fixtures/admin-e2e-app.ts'],
+      ['--import', '@swc-node/register/esm-register', 'tests/fixtures/admin-e2e-app.ts'],
       {
         cwd: process.cwd(),
         env: {
           ...process.env,
           ADMIN_E2E_PORT: String(port),
-          TS_NODE_TRANSPILE_ONLY: 'true',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       },

@@ -141,7 +141,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
   async findOne<TModel extends AdminEntity>(resource: AdminAdapterResource<TModel>, id: string) {
     const repository = this.getRepository(resource);
     return (await repository.findOne({
-      relations: this.getRelationNames(resource),
+      relations: this.getRelations(resource),
       where: { id: this.coerceId(repository, id) } as never,
     })) as TModel | null;
   }
@@ -157,7 +157,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     const savedId = this.readEntityId(saved);
     await this.syncManyToManyRelations(repository, resource, String(savedId), manyToManyRelations);
     return (await repository.findOneOrFail({
-      relations: this.getRelationNames(resource),
+      relations: this.getRelations(resource),
       where: { id: savedId } as never,
     })) as TModel;
   }
@@ -170,7 +170,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     const repository = this.getRepository(resource);
     const entityId = this.coerceId(repository, id);
     const existing = await repository.findOneOrFail({
-      relations: this.getRelationNames(resource),
+      relations: this.getRelations(resource),
       where: { id: entityId } as never,
     });
     const { entityData, manyToManyRelations } = this.splitMutationData(resource, data, repository);
@@ -181,7 +181,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     await repository.save(merged);
     await this.syncManyToManyRelations(repository, resource, String(entityId), manyToManyRelations, existing);
     return (await repository.findOneOrFail({
-      relations: this.getRelationNames(resource),
+      relations: this.getRelations(resource),
       where: { id: entityId } as never,
     })) as TModel;
   }
@@ -197,7 +197,7 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     }
 
     const entity = await repository.findOne({
-      relations: this.getDeleteRelationNames(repository),
+      relations: this.getDeleteRelations(repository),
       where: { id: this.coerceId(repository, id) } as never,
     });
 
@@ -274,16 +274,20 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
     return this.dataSource.getRepository((metadata.target as never) ?? metadata.name);
   }
 
-  private getRelationNames(resource: AdminAdapterResource): string[] {
-    return resource.fields
-      .filter((field) => field.relation?.kind === 'many-to-many')
-      .map((field) => field.name);
+  private getRelations(resource: AdminAdapterResource): Record<string, true> {
+    return toRelationsOption(
+      resource.fields
+        .filter((field) => field.relation?.kind === 'many-to-many')
+        .map((field) => field.name),
+    );
   }
 
-  private getDeleteRelationNames(repository: Repository<ObjectLiteral>): string[] {
-    return repository.metadata.relations
-      .filter((relation) => relation.isManyToMany)
-      .map((relation) => relation.propertyName);
+  private getDeleteRelations(repository: Repository<ObjectLiteral>): Record<string, true> {
+    return toRelationsOption(
+      repository.metadata.relations
+        .filter((relation) => relation.isManyToMany)
+        .map((relation) => relation.propertyName),
+    );
   }
 
   private buildSearchExpression(
@@ -394,4 +398,9 @@ export class TypeOrmAdminAdapter implements AdminAdapter {
         .addAndRemove(idsToAdd, idsToRemove);
     }
   }
+}
+
+// TypeORM 1.x only accepts the object form of `relations`; 0.3.x supports it as well.
+function toRelationsOption(names: string[]): Record<string, true> {
+  return Object.fromEntries(names.map((name) => [name, true]));
 }

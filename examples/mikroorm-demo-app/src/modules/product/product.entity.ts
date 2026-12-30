@@ -17,10 +17,10 @@ export class Product {
   unitPrice!: number;
 
   @Property({ default: 0 })
-  unitsInStock = 0;
+  unitsInStock: number = 0;
 
   @Property({ default: false })
-  discontinued = false;
+  discontinued: boolean = false;
 
   @Property({ nullable: true })
   deletedAt: Date | null = null;
@@ -33,11 +33,11 @@ export class Product {
     joinColumn: 'product_id',
     inverseJoinColumn: 'category_id',
   })
-  categories = new Collection<Category>(this);
+  categories: Collection<Category> = new Collection<Category>(this);
 
   @Property({ onCreate: () => new Date() })
-  createdAt = new Date();
+  createdAt: Date = new Date();
 
   @Property({ onCreate: () => new Date(), onUpdate: () => new Date() })
-  updatedAt = new Date();
+  updatedAt: Date = new Date();
 }

@@ -24,14 +24,13 @@ export function defineDemoAdminE2ETests(config: DemoAdminE2EConfig): void {
     before(async () => {
       await runCommand(config.setupCommand[0], config.setupCommand.slice(1), config.env);
 
-      server = spawn('node', ['--loader', 'ts-node/esm', config.entrypoint], {
+      server = spawn('node', ['--import', '@swc-node/register/esm-register', config.entrypoint], {
         cwd: process.cwd(),
         env: {
           ...process.env,
           ...config.env,
           PORT: String(config.port),
           ADMIN_E2E_ENABLE_RESET: 'true',
-          TS_NODE_TRANSPILE_ONLY: 'true',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       });

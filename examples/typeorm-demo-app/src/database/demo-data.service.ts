@@ -104,7 +104,7 @@ export class DemoDataService implements OnApplicationBootstrap {
 
     const savedProducts: Product[] = await productRepository.find({
       order: { id: 'ASC' },
-      relations: ['categories'],
+      relations: { categories: true },
     });
 
     if (existingProducts < minimumProducts) {

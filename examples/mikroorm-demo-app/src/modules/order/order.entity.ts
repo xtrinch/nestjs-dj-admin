@@ -22,18 +22,18 @@ export class Order {
   @Property()
   userId!: number;
 
-  @Property()
+  @Property({ type: 'string' })
   status!: OrderStatus;
 
   @Property({ columnType: 'numeric(10,2)' })
   total!: number;
 
   @Property({ columnType: 'text', default: '' })
-  internalNote = '';
+  internalNote: string = '';
 
   @Property({ onCreate: () => new Date() })
-  createdAt = new Date();
+  createdAt: Date = new Date();
 
   @Property({ onCreate: () => new Date(), onUpdate: () => new Date() })
-  updatedAt = new Date();
+  updatedAt: Date = new Date();
 }

@@ -18,11 +18,11 @@ export class OrderDetail {
   quantity!: number;
 
   @Property({ columnType: 'numeric(4,2)', default: 0 })
-  discount = 0;
+  discount: number = 0;
 
   @Property({ onCreate: () => new Date() })
-  createdAt = new Date();
+  createdAt: Date = new Date();
 
   @Property({ onCreate: () => new Date(), onUpdate: () => new Date() })
-  updatedAt = new Date();
+  updatedAt: Date = new Date();
 }
