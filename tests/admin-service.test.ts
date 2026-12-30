@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadRequestException } from '@nestjs/common';
+import { z } from 'zod';
+import { adminSchemaFromZod } from '../src/admin/schema/zod-schema.provider.js';
 import { AdminService } from '../src/admin/services/admin.service.js';
 import type {
   AdminAdapter,
@@ -10,16 +12,24 @@ import type {
 } from '../src/admin/types/admin.types.js';
 
 describe('AdminService write error mapping', () => {
-  it('maps Prisma unique violations to field validation errors', async () => {
+  for (const [description, meta] of [
+    ['query engine', { target: ['email'] }],
+    [
+      'driver adapter',
+      { driverAdapterError: { cause: { kind: 'UniqueConstraintViolation', constraint: { fields: ['email'] } } } },
+    ],
+    [
+      'quoted driver adapter',
+      { driverAdapterError: { cause: { kind: 'UniqueConstraintViolation', constraint: { fields: ['"email"'] } } } },
+    ],
+  ] as const) it(`maps Prisma ${description} unique violations to field validation errors`, async () => {
     const adapter: AdminAdapter = {
       findMany: async () => ({ items: [], total: 0 }),
       findOne: async () => null,
       create: async () => {
         throw {
           code: 'P2002',
-          meta: {
-            target: ['email'],
-          },
+          meta,
         };
       },
       update: async () => {
@@ -73,6 +83,10 @@ describe('AdminService write error mapping', () => {
     const options: AdminResourceOptions = {
       model: class TestUserModel {},
       list: ['email'],
+      schema: adminSchemaFromZod({
+        create: z.object({ email: z.email() }),
+        update: z.object({ email: z.email().optional() }),
+      }),
     };
 
     const service = new AdminService(
@@ -89,6 +103,9 @@ describe('AdminService write error mapping', () => {
         },
       } as never,
       {
+        initialize() {},
+      } as never,
+      {
         assertCanRead() {},
         assertCanWrite() {},
       } as never,
@@ -96,6 +113,9 @@ describe('AdminService write error mapping', () => {
         get() {
           return adapter;
         },
+      } as never,
+      {
+        record() {},
       } as never,
     );
 
