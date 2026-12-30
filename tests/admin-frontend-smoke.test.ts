@@ -10,6 +10,7 @@ describe('Admin frontend smoke', { timeout: 90_000 }, () => {
   let browser: Browser;
   let context: BrowserContext;
   let page: Page;
+  let pageErrors: Error[];
 
   const port = 3106;
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -37,7 +38,11 @@ describe('Admin frontend smoke', { timeout: 90_000 }, () => {
 
     server.stdout.setEncoding('utf8');
     await waitForProcessReady(server, `ADMIN_E2E_READY ${port}`, stderr);
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({
+      headless: true,
+      // Lets local runs use an installed browser, e.g. PLAYWRIGHT_CHANNEL=msedge.
+      channel: process.env['PLAYWRIGHT_CHANNEL'],
+    });
   });
 
   after(async () => {
@@ -56,10 +61,36 @@ describe('Admin frontend smoke', { timeout: 90_000 }, () => {
     context = browser.contexts()[0] ?? await browser.newContext();
     await context.clearCookies();
     page = await context.newPage();
+    pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error));
   });
 
   afterEach(async () => {
     await page.close();
+    assert.deepEqual(pageErrors, [], 'Expected no uncaught browser errors');
+  });
+
+  it('serves the built UI shell and assets from the admin mount path', async () => {
+    const redirect = await fetch(`${baseUrl}/admin?next=users`, { redirect: 'manual' });
+    assert.ok([301, 308].includes(redirect.status), `Expected a permanent redirect, got ${redirect.status}`);
+    assert.equal(redirect.headers.get('location'), '/admin/?next=users');
+
+    const shell = await fetch(`${baseUrl}/admin/`);
+    assert.equal(shell.status, 200);
+    assert.match(shell.headers.get('content-type') ?? '', /text\/html/);
+
+    const html = await shell.text();
+    const script = html.match(/src="(\/admin\/assets\/[^"]+\.js)"/)?.[1];
+    const stylesheet = html.match(/href="(\/admin\/assets\/[^"]+\.css)"/)?.[1];
+    assert.ok(script && stylesheet, `Expected bundled assets in the UI shell:\n${html}`);
+
+    const scriptResponse = await fetch(`${baseUrl}${script}`);
+    assert.equal(scriptResponse.status, 200);
+    assert.match(scriptResponse.headers.get('content-type') ?? '', /javascript/);
+
+    const stylesheetResponse = await fetch(`${baseUrl}${stylesheet}`);
+    assert.equal(stylesheetResponse.status, 200);
+    assert.match(stylesheetResponse.headers.get('content-type') ?? '', /text\/css/);
   });
 
   it('covers create/edit save intents, password change, object actions, and audit log UI', { timeout: 45_000 }, async () => {
