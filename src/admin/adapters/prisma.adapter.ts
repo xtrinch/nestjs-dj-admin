@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { Inject, Injectable } from '@nestjs/common';
+import type { PrismaClient } from '@prisma/client';
 import type {
   AdminAdapter,
   AdminAdapterResource,
@@ -7,10 +7,17 @@ import type {
   AdminListQuery,
   AdminSearchField,
 } from '../types/admin.types.js';
+import { importOptional, requireOptional } from '../utils/optional-import.util.js';
+
+const prismaModule = await importOptional('@prisma/client', () => import('@prisma/client'));
 
 @Injectable()
 export class PrismaAdminAdapter implements AdminAdapter {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    @Inject(prismaModule?.PrismaClient ?? 'PrismaClient') private readonly prisma: PrismaClient,
+  ) {
+    requireOptional(prismaModule, '@prisma/client', PrismaAdminAdapter.name);
+  }
 
   async findMany<TModel extends AdminEntity>(
     resource: AdminAdapterResource<TModel>,
