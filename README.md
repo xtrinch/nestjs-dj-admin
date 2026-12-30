@@ -6,6 +6,8 @@
 
 NestJS-native admin framework inspired by Django admin, packaged as an npm library.
 
+![Demo: signing in, filtering orders, inspecting queue jobs, creating a user, and checking the audit log](https://raw.githubusercontent.com/xtrinch/nestjs-dj-admin/main/docs/demo.gif)
+
 ## It gives you:
 
 - server-side resource registration
